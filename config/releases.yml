@@ -1,4 +1,12 @@
 releases:
+  - version: "2.4.2"
+    released_on: "2026-12-29"
+    title: "Ruby 4.1.0 and dependency maintenance"
+    summary: "FinanceTracking.app 2.4.2 moves the app and its Docker images to Ruby 4.1.0 and refreshes supporting dependencies without changing budgeting behavior."
+    changes:
+      - "Updates the runtime, production image, and development image from Ruby 4.0.9 to Ruby 4.1.0. Installations that run outside Docker need Ruby 4.1.0 before updating."
+      - "Updates Puma to 8.2.1, Thruster to 0.1.30, the Tailwind CSS build to 4.3.5, Nokogiri to 1.20.0, and the AWS SDK used for S3-compatible backup storage to current compatible releases."
+      - "Updates RSpec, Prism, RuboCop AST, and other development and test tooling. Browser tests now run on Chrome 158 and later, the Open Recurring browser test loads the Plan and Edit tab directly, and tests no longer fail near the start or end of a month or year."
   - version: "2.4.1"
     released_on: "2026-11-08"
     title: "Memory controls and safer background maintenance"
