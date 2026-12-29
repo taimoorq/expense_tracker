@@ -1,7 +1,14 @@
 require "rails_helper"
 
 RSpec.describe "Accounts CRUD", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
+
+  # Account pages show a window that ends today. Most records here are dated June and July 2026,
+  # and one example pays an entry on the 3rd of the current month, so pin today to mid-July 2026,
+  # where all of them fall inside that window.
+  around { |example| travel_to(Time.zone.local(2026, 7, 15, 12)) { example.run } }
 
   before { sign_in user }
 
