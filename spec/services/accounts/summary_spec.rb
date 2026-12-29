@@ -114,8 +114,9 @@ RSpec.describe Accounts::Summary do
     month = create(:budget_month, user: user, month_on: Date.current.beginning_of_month)
     accounts = create_list(:account, 6, user: user, kind: :checking)
     accounts.each do |account|
-      create(:account_snapshot, account: account, recorded_on: Date.current - 2.days, balance: 100)
-      create(:expense_entry, user: user, budget_month: month, source_account: account, occurred_on: Date.current - 1.day, status: :paid, actual_amount: 10)
+      # Dated from the month rather than from today, so the entry is inside the month on the 1st too.
+      create(:account_snapshot, account: account, recorded_on: month.month_on.prev_day, balance: 100)
+      create(:expense_entry, user: user, budget_month: month, source_account: account, occurred_on: month.month_on, status: :paid, actual_amount: 10)
     end
     backfill = Platform::TargetBackfill::Runner.call(user: user)
     backfill.workspace.update!(target_writes_enabled: true, target_reads_enabled: true)
