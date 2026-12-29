@@ -2,14 +2,16 @@ require "rails_helper"
 
 RSpec.describe Overview::ReviewSummary do
   it "counts review items and linked entry state from month entries" do
+    # A fixed mid-month day keeps the entry that is due three days later inside the budget month.
+    today = Date.new(2026, 6, 15)
     user = create(:user)
     account = create(:account, user:, name: "Checking")
-    month = create(:budget_month, user:, month_on: Date.current.beginning_of_month, label: Date.current.strftime("%B %Y"))
+    month = create(:budget_month, user:, month_on: today.beginning_of_month, label: today.strftime("%B %Y"))
 
     create(:expense_entry,
       budget_month: month,
       user: user,
-      occurred_on: Date.current,
+      occurred_on: today,
       section: :fixed,
       category: "Utilities",
       payee: "Power Company",
@@ -19,7 +21,7 @@ RSpec.describe Overview::ReviewSummary do
     create(:expense_entry,
       budget_month: month,
       user: user,
-      occurred_on: Date.current + 3.days,
+      occurred_on: today + 3.days,
       section: :fixed,
       category: "Internet",
       payee: "Fiber Company",
@@ -39,7 +41,7 @@ RSpec.describe Overview::ReviewSummary do
     create(:expense_entry,
       budget_month: month,
       user: user,
-      occurred_on: Date.current,
+      occurred_on: today,
       section: :income,
       category: "Paycheck",
       payee: "Employer",
@@ -50,7 +52,7 @@ RSpec.describe Overview::ReviewSummary do
     create(:expense_entry,
       budget_month: month,
       user: user,
-      occurred_on: Date.current,
+      occurred_on: today,
       section: :fixed,
       category: "Subscription",
       payee: "Streaming",
@@ -60,7 +62,7 @@ RSpec.describe Overview::ReviewSummary do
       status: :paid,
       auto_completed_at: 1.hour.ago)
 
-    summary = described_class.new(entries: month.expense_entries.to_a, today: Date.current).call
+    summary = described_class.new(entries: month.expense_entries.to_a, today:).call
 
     expect(summary[:due_planned_count]).to eq(1)
     expect(summary[:due_soon_count]).to eq(1)

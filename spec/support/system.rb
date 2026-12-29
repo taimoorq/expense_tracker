@@ -18,6 +18,29 @@ Capybara.register_driver :managed_headless_chrome do |app|
   Capybara::Selenium::Driver.new(app, browser: :chrome, options: options, service: service)
 end
 
+# Chrome 158 and later reject the "*" origin that Capybara 3.40.0, still its newest release,
+# passes to `Storage.clearDataForOrigin` when it resets the browser, so every system spec that
+# runs in Chrome failed with "invalid argument: * is not a valid URL". Until Capybara releases
+# its own fix (teamcapybara/capybara#2865), fall back the way that fix does: clear all cookies,
+# then local storage for the app server's origin, the only one these specs keep data on.
+# Delete this module once the bundle has a Capybara newer than 3.40.0.
+module ChromeResetWithoutWildcardOrigin
+  private
+
+  def execute_cdp(cmd, params = {})
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError
+    raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    return unless clear_all_storage?
+
+    super(cmd, params.merge(origin: session.server.base_url, storageTypes: "local_storage"))
+  end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
+
 RSpec.configure do |config|
   config.before(:each, type: :system) do
     driven_by :rack_test
