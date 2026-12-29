@@ -1,6 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "User data privacy", type: :system do
+  include ActiveSupport::Testing::TimeHelpers
+
+  # The month library opens on the current year, so keep today in the year of the months below.
+  around { |example| travel_to(Time.zone.local(2026, 3, 15, 12)) { example.run } }
+
   it "shows only the signed in user's budget months" do
     current_user = create(:user, email: "owner@example.com")
     other_user = create(:user, email: "other@example.com")
