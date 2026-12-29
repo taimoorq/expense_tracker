@@ -2,6 +2,18 @@ require "selenium-webdriver"
 
 Selenium::WebDriver.logger.level = :warn
 
+# While a full-page navigation commits (for example a `data-turbo="false"` form), Chrome can
+# report a node from the outgoing document as "unknown error: unhandled inspector error ...
+# Node with given id does not belong to the document" instead of a stale element reference.
+# Capybara only re-runs a waiting query for the errors listed here, so that variant failed the
+# example outright about once per hundred navigations. Retrying it lets the query find the new
+# document; any other unknown error still surfaces unchanged once the wait time runs out.
+class NavigationTolerantChromeDriver < Capybara::Selenium::Driver
+  def invalid_element_errors
+    @navigation_tolerant_element_errors ||= super + [ Selenium::WebDriver::Error::UnknownError ]
+  end
+end
+
 Capybara.register_driver :managed_headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new
   options.add_argument("--headless=new")
@@ -15,7 +27,7 @@ Capybara.register_driver :managed_headless_chrome do |app|
   options.binary = chrome_binary if chrome_binary.present?
   service = Selenium::WebDriver::Service.chrome(path: driver_binary) if driver_binary.present?
 
-  Capybara::Selenium::Driver.new(app, browser: :chrome, options: options, service: service)
+  NavigationTolerantChromeDriver.new(app, browser: :chrome, options: options, service: service)
 end
 
 # Chrome 158 and later reject the "*" origin that Capybara 3.40.0, still its newest release,
